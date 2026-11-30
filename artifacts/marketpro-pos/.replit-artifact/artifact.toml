@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "MarketPro POS"
+version = "1.0.0"
+id = "artifacts/marketpro-pos"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23606
+
+[services.development]
+run = "pnpm --filter @workspace/marketpro-pos run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/marketpro-pos", "run", "build" ]
+publicDir = "artifacts/marketpro-pos/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23606"
+BASE_PATH = "/"

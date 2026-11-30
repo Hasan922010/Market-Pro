@@ -1,0 +1,46 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health";
+import authRouter from "./auth";
+import usersRouter from "./users";
+import categoriesRouter from "./categories";
+import productsRouter from "./products";
+import suppliersRouter from "./suppliers";
+import supplierDebtsRouter from "./supplierDebts";
+import supplierDebtsMainRouter from "./supplierDebtsMain";
+import customersRouter from "./customers";
+import salesRouter from "./sales";
+import debtsRouter from "./debts";
+import expensesRouter from "./expenses";
+import inventoryRouter from "./inventory";
+import receiptsRouter from "./receipts";
+import reportsRouter from "./reports";
+import returnsRouter from "./returns";
+import settingsRouter from "./settings";
+import licenseRouter from "./license";
+import supplierPaymentsRouter from "./supplierPayments";
+import openingBalanceRouter from "./openingBalance";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use("/auth", authRouter);
+router.use("/users", usersRouter);
+router.use("/categories", categoriesRouter);
+router.use("/products", productsRouter);
+router.use("/suppliers", suppliersRouter);
+router.use("/suppliers", supplierDebtsRouter);
+router.use("/supplier-debts", supplierDebtsMainRouter);
+router.use("/customers", customersRouter);
+router.use("/sales", salesRouter);
+router.use("/debts", debtsRouter);
+router.use("/expenses", expensesRouter);
+router.use("/inventory", inventoryRouter);
+router.use("/receipts", receiptsRouter);
+router.use("/reports", reportsRouter);
+router.use("/returns", returnsRouter);
+router.use("/settings", settingsRouter);
+router.use("/license", licenseRouter);
+router.use("/suppliers/:id/payments", supplierPaymentsRouter);
+router.use("/opening-balance", openingBalanceRouter);
+
+export default router;

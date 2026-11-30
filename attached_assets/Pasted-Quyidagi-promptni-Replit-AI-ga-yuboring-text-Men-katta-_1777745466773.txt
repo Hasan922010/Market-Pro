@@ -1,0 +1,306 @@
+Quyidagi promptni **Replit AI** ga yuboring:
+
+```text
+Men katta va kichik oziq-ovqat magazinlari uchun zamonaviy, tez ishlaydigan, qulay va sotuvga tayyor POS + Ombor + CRM dastur yaratmoqchiman.
+
+Loyiha nomi: MarketPro POS
+
+ASOSIY MAQSAD:
+Oziq-ovqat do‘koni uchun tovar kiritish, shtrix-kod/QR kod orqali tez sotish, qarzga savdo qilish, chek chiqarish, omborni boshqarish, foydalanuvchilarni rollar bo‘yicha ajratish va barcha savdolarni nazorat qilish imkoniyatiga ega web ilova yarat.
+
+TEXNOLOGIYA:
+- Frontend: React + TypeScript
+- Styling: Tailwind CSS
+- Backend: Node.js / Express yoki Replit uchun qulay backend
+- Database: PostgreSQL
+- ORM: Drizzle yoki Prisma
+- UI: Zamonaviy, sodda, tez ishlaydigan, 1C ga o‘xshash qulay jadval ko‘rinishlari
+- Login va role-based access control bo‘lsin
+
+FOYDALANUVCHI ROLLARI:
+
+1. Admin
+Admin barcha imkoniyatlarga ega bo‘lsin:
+- Dashboard
+- Foydalanuvchilarni boshqarish
+- Rollarni boshqarish
+- Tovarlar
+- Kategoriyalar
+- Ombor
+- Savdo
+- Qarzlar
+- Mijozlar
+- Yetkazib beruvchilar
+- Xarajatlar
+- Hisobotlar
+- Cheklar
+- Sozlamalar
+- Backup / eksport
+- Narxlarni o‘zgartirish
+- Barcha CRUD imkoniyatlar
+
+2. Direktor
+Direktor savdo va biznes nazorati bilan bog‘liq imkoniyatlarga ega bo‘lsin:
+- Dashboard
+- Savdolarni ko‘rish
+- Hisobotlar
+- Foyda / zarar
+- Ombor qoldiqlarini ko‘rish
+- Qarzlarni ko‘rish va boshqarish
+- Cheklarni ko‘rish
+- Xarajatlarni ko‘rish
+- Tovar narxlarini ko‘rish
+- Sotuvchilar faoliyatini nazorat qilish
+Lekin tizim sozlamalari va foydalanuvchi rollarini o‘zgartira olmasin.
+
+3. Sotuvchi
+Sotuvchi faqat savdo oynasida ishlasin:
+- Tovarni shtrix-kod yoki QR kod orqali skanerlash
+- Tovar qidirish
+- Savatga qo‘shish
+- Naqd / karta / Click / qarzga sotish
+- Chek chiqarish
+- Kunlik o‘z savdolarini ko‘rish
+Sotuvchi tovar narxini, omborni, foydalanuvchilarni o‘zgartira olmasin.
+
+4. Skladchi
+Skladchi ombor va tovar kiritish bilan ishlasin:
+- Tovar qo‘shish
+- Tovar tahrirlash
+- Kategoriya tanlash
+- Kelgan tovarlarni kiritish
+- Shtrix-kod yoki QR kod yaratish
+- Tovar qoldig‘ini ko‘rish
+- Yetkazib beruvchilar bilan ishlash
+Skladchi savdo va hisobotlarni ko‘ra olmasin.
+
+ASOSIY MODULLAR:
+
+1. Login tizimi
+- Email/username va parol orqali kirish
+- Har bir foydalanuvchiga alohida login/parol
+- Role bo‘yicha sahifalarni cheklash
+- Noto‘g‘ri login/parolda xabar chiqsin
+
+2. Dashboard
+Dashboardda quyidagilar bo‘lsin:
+- Bugungi savdo summasi
+- Bugungi foyda
+- Jami tovarlar soni
+- Omborda kam qolgan tovarlar
+- Qarzlar summasi
+- Naqd savdo
+- Karta savdo
+- Click savdo
+- Eng ko‘p sotilgan tovarlar
+- Oxirgi savdolar
+- Diagrammalar
+
+3. Tovarlar bo‘limi
+Har bir tovar uchun:
+- Tovar nomi
+- Kategoriya
+- Shtrix-kod
+- QR kod
+- Sotib olish narxi
+- Sotish narxi
+- Foyda
+- Miqdor
+- O‘lchov birligi: dona, kg, litr, quti
+- Yaroqlilik muddati
+- Yetkazib beruvchi
+- Rasm
+- Status: faol / faol emas
+
+Imkoniyatlar:
+- Tovar qo‘shish
+- Tahrirlash
+- O‘chirish
+- Qidirish
+- Filter
+- Excel import/export
+- Shtrix-kod yoki QR kod chiqarish
+- Kam qolgan tovarlarni avtomatik ko‘rsatish
+
+4. Shtrix-kod va QR kod
+- Har bir tovar uchun avtomatik shtrix-kod yoki QR kod yaratilsin
+- Printerdan chiqarish imkoniyati bo‘lsin
+- Tovar kiritishda skaner orqali tez topilsin
+- Savdoda skaner orqali avtomatik savatga qo‘shilsin
+
+5. Savdo oynasi
+Savdo oynasi juda tez va qulay bo‘lsin:
+- Shtrix-kod skaner uchun input doim faol tursin
+- Tovar skaner qilinsa savatga tushsin
+- Tovar nomi orqali qidirish bo‘lsin
+- Savatda miqdorni o‘zgartirish
+- Chegirma berish
+- Tovarni savatdan o‘chirish
+- Jami summa
+- To‘lov turi:
+  - Naqd
+  - Karta
+  - Click
+  - Qarz
+  - Aralash to‘lov
+- Savdoni yakunlash
+- Chek chiqarish
+- Savdo tugagandan keyin ombordan miqdor avtomatik ayrilsin
+
+6. Qarzga savdo
+- Mijoz tanlash
+- Yangi mijoz qo‘shish
+- Qarz summasi saqlansin
+- Qarz tarixi ko‘rinsin
+- Qarz to‘lash imkoniyati bo‘lsin
+- Qisman to‘lov qilish mumkin bo‘lsin
+- Qarz muddati yozilsin
+- Qarzlar bo‘yicha hisobot chiqsin
+
+7. Cheklar
+- Har bir chek avtomatik raqam olsin
+- Masalan: CHK-000001, CHK-000002
+- Chek saqlansin
+- Chekni qayta ko‘rish
+- Chekni qayta chiqarish
+- Chekda quyidagilar bo‘lsin:
+  - Do‘kon nomi
+  - Sana va vaqt
+  - Chek raqami
+  - Sotuvchi
+  - Tovarlar ro‘yxati
+  - Miqdor
+  - Narx
+  - Jami summa
+  - To‘lov turi
+  - Qarz bo‘lsa mijoz nomi
+- Termal printerga mos dizayn bo‘lsin
+
+8. Ombor
+- Kelgan tovarlarni kiritish
+- Qoldiq nazorati
+- Kam qolgan tovarlar
+- Tugagan tovarlar
+- Yaroqlilik muddati yaqinlashgan tovarlar
+- Ombor harakati tarixi:
+  - kirim
+  - chiqim
+  - savdo
+  - qaytarish
+
+9. Mijozlar
+- Mijoz ismi
+- Telefon raqami
+- Manzil
+- Qarz summasi
+- Xaridlar tarixi
+- To‘lovlar tarixi
+
+10. Yetkazib beruvchilar
+- Firma nomi
+- Telefon
+- Manzil
+- Kelgan tovarlar tarixi
+- Qarzdorlik yoki hisob-kitob
+
+11. Xarajatlar
+- Xarajat nomi
+- Summa
+- Sana
+- Izoh
+- Kategoriya
+- Kunlik/oylik xarajatlar hisoboti
+
+12. Hisobotlar
+Hisobotlar bo‘limida:
+- Kunlik savdo
+- Haftalik savdo
+- Oylik savdo
+- Sotuvchi bo‘yicha savdo
+- Tovar bo‘yicha savdo
+- Eng ko‘p sotilgan tovarlar
+- Eng kam sotilgan tovarlar
+- Foyda / zarar
+- Qarzlar hisoboti
+- Xarajatlar hisoboti
+- Ombor hisoboti
+- Excel/PDF eksport
+
+13. Qaytarilgan tovarlar
+- Sotilgan tovarni qaytarish
+- Qaytarish sababi
+- Pul qaytarish yoki almashtirish
+- Omborga qayta qo‘shish
+- Qaytarish tarixi
+
+14. Sozlamalar
+- Do‘kon nomi
+- Logo
+- Telefon
+- Manzil
+- Chek sozlamalari
+- Valyuta: so‘m
+- Past qoldiq ogohlantirish miqdori
+- Backup
+- Theme ranglarini sozlash
+
+INTERFACE TALABLARI:
+- Juda sodda va tushunarli bo‘lsin
+- Mobil va kompyuterga mos responsive dizayn
+- Sidebar menyu bo‘lsin
+- Jadval ko‘rinishlari 1C ga o‘xshash qulay bo‘lsin
+- Qidiruv tez ishlasin
+- Tugmalar aniq bo‘lsin
+- Raqamlar 500 000 ko‘rinishida chiqsin
+- Modal oynalar kerakli joyda bo‘lsin
+- Savdo oynasi eng tez ishlaydigan bo‘lsin
+
+DATABASE MODELLAR:
+Quyidagi jadvallar kerak:
+- users
+- roles
+- products
+- categories
+- suppliers
+- customers
+- sales
+- sale_items
+- payments
+- debts
+- debt_payments
+- expenses
+- receipts
+- stock_movements
+- product_returns
+- settings
+
+XAVFSIZLIK:
+- Role permission tekshirilsin
+- Har bir amal foydalanuvchi nomi bilan tarixga yozilsin
+- Parollar hash qilinsin
+- Adminsiz muhim sozlamalar o‘zgarmasin
+
+QO‘SHIMCHA IMKONIYATLAR:
+- Tovar kam qolsa ogohlantirish
+- Yaroqlilik muddati yaqinlashsa ogohlantirish
+- Savdo vaqtida internet sekin bo‘lsa ham sahifa qotib qolmasin
+- Ma’lumotlarni Excelga eksport qilish
+- Chekni PDF qilish
+- Qidiruv va filterlar
+- Dark mode / light mode
+- O‘zbek tilidagi interface
+
+MUHIM:
+Dastur to‘liq CRUD bilan ishlasin.
+Har bir role o‘ziga tegishli sahifalarni ko‘rsin.
+Barcha tugmalar ishlasin.
+Database migratsiyalari tayyor bo‘lsin.
+Demo ma’lumotlar qo‘shilsin.
+Kod toza, tushunarli va kengaytirishga qulay bo‘lsin.
+
+Avval loyiha strukturasini yarat.
+Keyin database schema yarat.
+Keyin login va role-based access control qil.
+Keyin asosiy sahifalarni yarat.
+Keyin savdo oynasi, tovar kiritish, shtrix-kod/QR kod, chek chiqarish va qarzga savdo qismlarini to‘liq ishlaydigan qil.
+```
