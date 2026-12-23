@@ -84,11 +84,7 @@ export default function Settings() {
         <CardContent className="space-y-4">
           <div className="flex items-start gap-4">
             <div className="w-20 h-20 rounded-xl border-2 border-dashed border-muted-foreground/30 flex items-center justify-center bg-muted/20 flex-shrink-0 overflow-hidden">
-              {form.logoUrl ? (
-                <img src={form.logoUrl} alt="Logo" className="w-full h-full object-contain p-1" />
-              ) : (
-                <Store className="w-8 h-8 text-muted-foreground/40" />
-              )}
+              <img src={form.logoUrl || '/favicon.svg'} alt="Logo" className="w-full h-full object-contain p-1.5" />
             </div>
             <div className="flex-1 space-y-2">
               <p className="text-sm font-medium">Logo rasmi</p>

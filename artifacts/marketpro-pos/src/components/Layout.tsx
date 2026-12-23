@@ -5,7 +5,7 @@ import { useGetSettings, useLogout } from '@workspace/api-client-react';
 import {
   LayoutDashboard, ShoppingCart, Package, Tags, Warehouse,
   Users, Truck, Wallet, Receipt, FileText, ArrowLeftRight,
-  UserCog, Settings, LogOut, Store, Info, BookOpen, Menu
+  UserCog, Settings, LogOut, Info, BookOpen, Menu
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -37,7 +37,7 @@ export function Layout({ children }: LayoutProps) {
 
   const role = user.role;
   const appName = settings?.storeName || 'MarketPro POS';
-  const logoUrl = settings?.logoUrl || '';
+  const logoSrc = settings?.logoUrl || '/favicon.svg';
   const showNotif = role === 'admin' || role === 'director' || role === 'warehouse';
 
   const menuItems = [
@@ -120,12 +120,8 @@ export function Layout({ children }: LayoutProps) {
     <div className="flex flex-col lg:flex-row h-[100dvh] bg-gray-50 dark:bg-gray-900 overflow-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 bg-sidebar border-r border-sidebar-border flex-col flex-shrink-0">
-        <div className="px-4 border-b border-sidebar-border h-16 flex items-center gap-2">
-          {logoUrl ? (
-            <img src={logoUrl} alt="Logo" className="w-8 h-8 object-contain rounded-md flex-shrink-0" />
-          ) : (
-            <Store className="w-7 h-7 text-primary flex-shrink-0" />
-          )}
+        <div className="px-4 border-b border-sidebar-border h-16 flex items-center gap-2.5">
+          <img src={logoSrc} alt={appName} className="w-8 h-8 object-contain rounded-lg flex-shrink-0" />
           <h1 className="text-base font-bold text-sidebar-foreground truncate flex-1">{appName}</h1>
           {showNotif && <NotificationBell />}
         </div>
@@ -144,11 +140,7 @@ export function Layout({ children }: LayoutProps) {
         >
           <Menu className="w-5 h-5" />
         </button>
-        {logoUrl ? (
-          <img src={logoUrl} alt="Logo" className="w-7 h-7 object-contain rounded flex-shrink-0" />
-        ) : (
-          <Store className="w-6 h-6 text-primary flex-shrink-0" />
-        )}
+        <img src={logoSrc} alt={appName} className="w-7 h-7 object-contain rounded-md flex-shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="text-sm font-bold truncate leading-tight">
             {activeItem?.label || appName}
@@ -164,11 +156,7 @@ export function Layout({ children }: LayoutProps) {
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
         <SheetContent side="left" className="w-[280px] max-w-[85vw] p-0 bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col">
           <SheetHeader className="px-4 h-14 border-b border-sidebar-border flex flex-row items-center gap-2 space-y-0 text-left">
-            {logoUrl ? (
-              <img src={logoUrl} alt="Logo" className="w-7 h-7 object-contain rounded flex-shrink-0" />
-            ) : (
-              <Store className="w-6 h-6 text-primary flex-shrink-0" />
-            )}
+            <img src={logoSrc} alt={appName} className="w-7 h-7 object-contain rounded-md flex-shrink-0" />
             <SheetTitle className="text-base font-bold text-sidebar-foreground truncate">{appName}</SheetTitle>
           </SheetHeader>
           {renderNavLinks(() => setDrawerOpen(false))}

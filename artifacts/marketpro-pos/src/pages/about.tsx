@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
-  Store, Phone, Mail, Globe, Code2, Shield, Zap,
+  Phone, Mail, Globe, Code2, Shield, Zap,
   Package, Users, BarChart3, Warehouse, CreditCard, HeartHandshake,
   MessageCircle, Info
 } from 'lucide-react';
@@ -52,19 +52,17 @@ export default function About() {
   const hasDevInfo = settings?.devName || settings?.devPhone || settings?.devEmail || settings?.devTelegram || settings?.devWebsite;
 
   return (
-    <div className="p-6 space-y-6 max-w-3xl">
+    <div className="p-4 sm:p-6 space-y-6 max-w-3xl">
       <h1 className="text-2xl font-bold">Dastur haqida</h1>
 
       {/* App card */}
       <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
-        <CardContent className="p-6 flex items-start gap-6">
-          <div className="p-4 bg-primary/10 rounded-2xl flex-shrink-0">
-            {settings?.logoUrl ? (
-              <img src={settings.logoUrl} alt="Logo" className="w-14 h-14 object-contain rounded-xl" />
-            ) : (
-              <Store className="w-14 h-14 text-primary" />
-            )}
-          </div>
+        <CardContent className="p-5 sm:p-6 flex items-start gap-4 sm:gap-6">
+          <img
+            src={settings?.logoUrl || '/favicon.svg'}
+            alt={settings?.storeName || 'MarketPro POS'}
+            className="w-16 h-16 object-contain rounded-2xl shadow-sm flex-shrink-0"
+          />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
               <h2 className="text-2xl font-bold">{settings?.storeName || 'MarketPro POS'}</h2>

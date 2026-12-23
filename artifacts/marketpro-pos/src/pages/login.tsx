@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/hooks/use-toast';
-import { Store, User, Lock, ArrowRight } from 'lucide-react';
+import { User, Lock, ArrowRight } from 'lucide-react';
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -39,8 +39,8 @@ export default function Login() {
   return (
     <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-900 flex flex-col justify-center px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center text-primary">
-          <Store className="w-12 h-12" />
+        <div className="flex justify-center">
+          <img src="/favicon.svg" alt="MarketPro POS" className="w-16 h-16 rounded-2xl shadow-md" />
         </div>
         <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">
           MarketPro POS
