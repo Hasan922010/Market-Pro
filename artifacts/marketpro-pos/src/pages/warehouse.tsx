@@ -349,7 +349,7 @@ function BatchKirimDialog({
           )}
 
           {/* Yetkazuvchi / qarz */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-sm">Yetkazuvchi (ixtiyoriy)</Label>
               <Select value={supplierId || 'none'} onValueChange={v => { const val = v === 'none' ? '' : v; setSupplierId(val); if (!val) setIsDebt(false); }}>
@@ -619,10 +619,10 @@ export default function Warehouse() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <h1 className="text-2xl font-bold">Ombor</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             onClick={() => { setForm(emptyForm()); setBarcodeInput(''); setDialog(true); }}
@@ -658,7 +658,7 @@ export default function Warehouse() {
       </div>
 
       <Tabs defaultValue="movements">
-        <TabsList>
+        <TabsList className="flex-wrap h-auto max-w-full">
           <TabsTrigger value="movements">Harakatlar</TabsTrigger>
           <TabsTrigger value="lowstock">
             Kam qolganlar {lowStock?.length ? <Badge className="ml-2 bg-red-500 text-white">{lowStock.length}</Badge> : null}

@@ -75,7 +75,7 @@ export default function Settings() {
   if (isLoading) return <div className="p-6 text-muted-foreground">Yuklanmoqda...</div>;
 
   return (
-    <div className="p-6 space-y-6 max-w-2xl">
+    <div className="p-4 sm:p-6 space-y-5 sm:space-y-6 max-w-2xl">
       <h1 className="text-2xl font-bold">Sozlamalar</h1>
 
       {/* Logo va dastur nomi */}
@@ -165,7 +165,7 @@ export default function Settings() {
             <Label className="flex items-center gap-2"><Store className="w-4 h-4" />Dasturchi / Kompaniya nomi</Label>
             <Input value={form.devName} onChange={e => setForm(p => ({ ...p, devName: e.target.value }))} placeholder="Dev Studio UZ" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="flex items-center gap-2"><Phone className="w-4 h-4" />Telefon</Label>
               <Input value={form.devPhone} onChange={e => setForm(p => ({ ...p, devPhone: e.target.value }))} placeholder="+998 90 123 45 67" />

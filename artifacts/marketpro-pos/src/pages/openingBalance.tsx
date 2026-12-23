@@ -175,8 +175,8 @@ export default function OpeningBalance() {
   const totalSupplierDebt = supplierRows.reduce((s, r) => s + r.amount, 0);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5 sm:space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Boshlang'ich qoldiq</h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -218,7 +218,7 @@ export default function OpeningBalance() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-2">
+        <TabsList className="mb-2 flex-wrap h-auto max-w-full">
           <TabsTrigger value="info"><Info className="w-3.5 h-3.5 mr-1.5" />Ma'lumot</TabsTrigger>
           <TabsTrigger value="cash"><Wallet className="w-3.5 h-3.5 mr-1.5" />Kassa</TabsTrigger>
           <TabsTrigger value="products"><Package className="w-3.5 h-3.5 mr-1.5" />Tovarlar</TabsTrigger>

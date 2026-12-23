@@ -8,7 +8,7 @@ import { Link } from 'wouter';
 
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 
-export function NotificationBell() {
+export function NotificationBell({ mobile = false }: { mobile?: boolean }) {
   const [open, setOpen] = useState(false);
 
   const { data: expiringRaw } = useGetExpiringProducts({ days: 10 });
@@ -64,8 +64,10 @@ export function NotificationBell() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          className="relative p-1.5 rounded-md hover:bg-sidebar-accent transition-colors"
+          type="button"
+          className="relative p-2 rounded-md hover:bg-sidebar-accent transition-colors"
           title="Bildirishnomalar"
+          aria-label="Bildirishnomalar"
         >
           <Bell className="w-5 h-5 text-sidebar-foreground/70" />
           {totalCount > 0 && (
@@ -76,7 +78,12 @@ export function NotificationBell() {
         </button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-80 p-0" align="start" side="right" sideOffset={4}>
+      <PopoverContent
+        className="w-[min(20rem,calc(100vw-1.5rem))] p-0"
+        align={mobile ? "end" : "start"}
+        side={mobile ? "bottom" : "right"}
+        sideOffset={6}
+      >
         <div className="border-b px-4 py-3 flex items-center justify-between">
           <span className="font-semibold text-sm">Bildirishnomalar</span>
           {totalCount > 0

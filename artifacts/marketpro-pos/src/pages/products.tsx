@@ -521,10 +521,10 @@ export default function Products() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
       <div className="flex justify-between items-center flex-wrap gap-3">
         <h1 className="text-2xl font-bold">Tovarlar</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <input ref={importFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleFileChange} />
           <Button variant="outline" onClick={downloadTemplate} title="Excel shablon yuklab olish">
             <Download className="w-4 h-4 mr-2" />Shablon
@@ -628,8 +628,8 @@ export default function Products() {
             <DialogTitle>{dialog.editing ? 'Tovarni tahrirlash' : 'Yangi tovar'}</DialogTitle>
             <DialogDescription className="sr-only">Tovar ma'lumotlarini kiriting</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-4 py-2">
-            <div className="col-span-2 space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
+            <div className="sm:col-span-2 space-y-1.5">
               <Label>Nomi *</Label>
               <Input value={form.name || ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Tovar nomi" />
             </div>
@@ -685,7 +685,7 @@ export default function Products() {
               <Label>Kam qolish chegarasi</Label>
               <MoneyInput value={form.lowStockThreshold} onChange={v => setForm(p => ({ ...p, lowStockThreshold: v }))} />
             </div>
-            <div className="col-span-2 space-y-1.5">
+            <div className="sm:col-span-2 space-y-1.5">
               <Label>Yaroqlilik muddati</Label>
               <Input type="date" value={form.expiryDate || ''} onChange={e => setForm(p => ({ ...p, expiryDate: e.target.value }))} />
             </div>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   useListProducts, useCreateSale, useListCustomers, useGetSettings,
   getListStockMovementsQueryKey,
@@ -17,7 +17,11 @@ import { formatMoney } from '@/lib/utils';
 import { MoneyInput } from '@/components/MoneyInput';
 import { toast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
-import { Search, ScanLine, Trash2, Plus, Minus, CreditCard, Banknote, Users, Shuffle, Printer, CheckCircle2, Tag, Delete } from 'lucide-react';
+import {
+  Search, ScanLine, Trash2, Plus, Minus, CreditCard, Banknote, Users,
+  Shuffle, Printer, CheckCircle2, Tag, Delete, ShoppingCart, Package,
+  Camera, ArrowRight, X
+} from 'lucide-react';
 
 const WEIGHT_UNITS = ['kg', 'litr'];
 const isWeightUnit = (unit?: string | null) => WEIGHT_UNITS.includes(unit ?? '');
@@ -206,6 +210,113 @@ function ReceiptPrint({ data }: { data: ReceiptData }) {
   );
 }
 
+// shortcut: uses browser native BarcodeDetector (Chrome Android / desktop Edge-Chrome); add @zxing/browser if iOS Safari camera barcode scan is needed.
+function CameraScannerDialog({
+  open,
+  onClose,
+  onDetected,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDetected: (code: string) => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    let stream: MediaStream | null = null;
+    let timerId: number | null = null;
+
+    const start = async () => {
+      setError(null);
+      const DetectorCtor = (window as any).BarcodeDetector;
+      if (!DetectorCtor) {
+        setError("Bu brauzer kamera shtrix-kod skanerini qo'llab-quvvatlamaydi (Chrome Android da ishlaydi). Shtrix-kodni qo'lda kiriting yoki tovar nomidan qidiring.");
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setError("Kameraga kirish uchun HTTPS ulanish kerak.");
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        const detector = new DetectorCtor({
+          formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code'],
+        });
+        const scan = async () => {
+          if (cancelled) return;
+          try {
+            if (videoRef.current && videoRef.current.readyState >= 2) {
+              const codes = await detector.detect(videoRef.current);
+              const val = codes?.[0]?.rawValue;
+              if (val) {
+                cancelled = true;
+                stream?.getTracks().forEach(t => t.stop());
+                onDetected(val);
+                onClose();
+                return;
+              }
+            }
+          } catch {}
+          timerId = window.setTimeout(scan, 250);
+        };
+        timerId = window.setTimeout(scan, 350);
+      } catch {
+        setError("Kameraga ruxsat berilmadi yoki kamera topilmadi.");
+      }
+    };
+
+    start();
+    return () => {
+      cancelled = true;
+      if (timerId !== null) clearTimeout(timerId);
+      stream?.getTracks().forEach(t => t.stop());
+    };
+  }, [open, onClose, onDetected]);
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-sm p-4">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-base">
+            <Camera className="w-5 h-5 text-primary" />
+            Shtrix-kod skaneri
+          </DialogTitle>
+          <DialogDescription className="text-xs">
+            Tovar shtrix-kodini kamera oldiga tuting
+          </DialogDescription>
+        </DialogHeader>
+        {error ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            {error}
+          </div>
+        ) : (
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-black">
+            <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
+            <div className="pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2 h-24 rounded-lg border-2 border-primary/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" className="w-full" onClick={onClose}>Yopish</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function Pos() {
   const [barcode, setBarcode] = useState('');
   const [search, setSearch] = useState('');
@@ -221,14 +332,22 @@ export default function Pos() {
   const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
   const [weightInputProduct, setWeightInputProduct] = useState<Product | null>(null);
   const [weightGrams, setWeightGrams] = useState<string>('');
+  const [mobileTab, setMobileTab] = useState<'products' | 'cart'>('products');
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
 
-  const { data: products } = useListProducts({ search });
+  const { data: products, isLoading: productsLoading } = useListProducts({ search });
   const { data: customers } = useListCustomers({});
   const { data: settings } = useGetSettings();
   const createSale = useCreateSale();
+
+  const focusBarcodeIfDesktop = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+      barcodeInputRef.current?.focus();
+    }
+  }, []);
 
   const selectedCustomer = customers?.find(c => String(c.id) === customerId);
   const customerDiscount = (selectedCustomer as any)?.discountPercent ?? 0;
@@ -238,6 +357,15 @@ export default function Pos() {
     if (priceMode === 'wholesale' && wp > 0) return wp;
     return product.salePrice;
   }, [priceMode]);
+
+  const sortedProducts = useMemo(() => {
+    if (!products) return [];
+    return [...products].sort((a, b) => {
+      const aStock = (a.quantity ?? 0) > 0 ? 1 : 0;
+      const bStock = (b.quantity ?? 0) > 0 ? 1 : 0;
+      return bStock - aStock;
+    });
+  }, [products]);
 
   const addToCartWithQty = useCallback((product: Product, qty: number) => {
     const effectivePrice = getEffectivePrice(product);
@@ -291,9 +419,8 @@ export default function Pos() {
     setWeightGrams('');
   }, [weightInputProduct, weightGrams, addToCartWithQty]);
 
-  const handleBarcodeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = barcode.trim();
+  const lookupBarcode = useCallback(async (rawCode: string) => {
+    const code = rawCode.trim();
     if (!code) return;
     setBarcodeLoading(true);
     try {
@@ -334,8 +461,13 @@ export default function Pos() {
     } finally {
       setBarcodeLoading(false);
       setBarcode('');
-      barcodeInputRef.current?.focus();
+      focusBarcodeIfDesktop();
     }
+  }, [addToCart, addToCartWithQty, focusBarcodeIfDesktop]);
+
+  const handleBarcodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await lookupBarcode(barcode);
   };
 
   const updateQuantity = (cartId: string, delta: number) =>
@@ -459,35 +591,86 @@ export default function Pos() {
 
   const handleCloseReceipt = () => {
     setReceiptData(null);
-    barcodeInputRef.current?.focus();
+    setMobileTab('products');
+    focusBarcodeIfDesktop();
   };
 
-  useEffect(() => { barcodeInputRef.current?.focus(); }, []);
+  useEffect(() => { focusBarcodeIfDesktop(); }, [focusBarcodeIfDesktop]);
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col md:flex-row gap-4 p-4">
-      {/* LEFT — Cart */}
-      <div className="flex-1 flex flex-col gap-3 min-w-0">
-        <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
-          <div className="relative flex-1">
-            <ScanLine className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+    <div className="min-h-full md:h-[calc(100dvh-3.5rem)] lg:h-[100dvh] flex flex-col md:flex-row gap-3 md:gap-4 p-3 md:p-4">
+      {/* Mobile Segmented Switcher */}
+      <div className="md:hidden grid grid-cols-2 gap-1.5 p-1 bg-muted rounded-lg flex-shrink-0" role="tablist" aria-label="Savdo bo'limlari">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'products'}
+          onClick={() => setMobileTab('products')}
+          className={`flex items-center justify-center gap-2 h-10 rounded-md text-sm font-semibold transition-colors ${
+            mobileTab === 'products'
+              ? 'bg-background text-foreground shadow-sm'
+              : 'text-muted-foreground'
+          }`}
+          data-testid="pos-tab-products"
+        >
+          <Package className="w-4 h-4" />
+          Tovarlar
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'cart'}
+          onClick={() => setMobileTab('cart')}
+          className={`flex items-center justify-center gap-2 h-10 rounded-md text-sm font-semibold transition-colors ${
+            mobileTab === 'cart'
+              ? 'bg-background text-foreground shadow-sm'
+              : 'text-muted-foreground'
+          }`}
+          data-testid="pos-tab-cart"
+        >
+          <ShoppingCart className="w-4 h-4" />
+          Savat
+          {cart.length > 0 && (
+            <Badge className="h-5 min-w-5 px-1.5 text-[11px]">{cart.length}</Badge>
+          )}
+        </button>
+      </div>
+
+      {/* LEFT — Barcode / Search / Mobile Product Grid / Desktop Cart Table */}
+      <div className={`${mobileTab === 'products' ? 'flex' : 'hidden md:flex'} flex-1 flex-col gap-3 min-w-0`}>
+        <form onSubmit={handleBarcodeSubmit} className="flex gap-1.5 sm:gap-2">
+          <div className="relative flex-1 min-w-0">
+            <ScanLine className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <Input
               ref={barcodeInputRef}
               value={barcode}
               onChange={e => setBarcode(e.target.value)}
-              placeholder="Shtrix kodni skanerlang..."
-              className="pl-10 h-12 text-lg"
+              placeholder="Shtrix kod..."
+              className="pl-10 h-11 sm:h-12 text-base sm:text-lg"
               disabled={barcodeLoading}
+              inputMode="numeric"
             />
           </div>
-          <Button type="submit" size="lg" className="h-12" disabled={barcodeLoading}>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-11 w-11 sm:h-12 sm:w-12 flex-shrink-0"
+            onClick={() => setScannerOpen(true)}
+            title="Kamera orqali skanerlash"
+            aria-label="Kamera orqali skanerlash"
+            data-testid="btn-camera-scan"
+          >
+            <Camera className="w-5 h-5" />
+          </Button>
+          <Button type="submit" size="lg" className="h-11 sm:h-12 px-3 sm:px-5 flex-shrink-0" disabled={barcodeLoading}>
             {barcodeLoading ? '...' : 'Izlash'}
           </Button>
           <Button
             type="button"
             size="lg"
             variant={priceMode === 'wholesale' ? 'default' : 'outline'}
-            className={`h-12 px-3 text-xs whitespace-nowrap ${priceMode === 'wholesale' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : ''}`}
+            className={`h-11 sm:h-12 px-2.5 sm:px-3 text-xs whitespace-nowrap flex-shrink-0 ${priceMode === 'wholesale' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : ''}`}
             onClick={() => setPriceMode(m => m === 'retail' ? 'wholesale' : 'retail')}
             title="Ulgurji / Chakana narxni almashtirish"
           >
@@ -508,17 +691,28 @@ export default function Pos() {
         )}
 
         <div className="relative">
-          <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <Input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Tovar nomini kiriting..."
-            className="pl-10"
+            className="pl-10 pr-9 h-11 md:h-10"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+              aria-label="Qidiruvni tozalash"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
+        {/* Desktop quick search dropdown */}
         {search && products && products.length > 0 && (
-          <Card className="max-h-52 overflow-auto shadow-lg border-primary/20">
+          <Card className="hidden md:block max-h-52 overflow-auto shadow-lg border-primary/20">
             <CardContent className="p-1">
               {products.map(p => {
                 const outOfStock = (p.quantity ?? 0) <= 0;
@@ -528,6 +722,7 @@ export default function Pos() {
                 return (
                   <button
                     key={p.id}
+                    type="button"
                     disabled={outOfStock}
                     className={`w-full text-left px-3 py-2 rounded-md flex justify-between items-center text-sm gap-2 ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted'}`}
                     onClick={() => {
@@ -541,7 +736,7 @@ export default function Pos() {
                     <span className={`text-xs px-1.5 py-0.5 rounded font-medium whitespace-nowrap ${outOfStock ? 'bg-red-100 text-red-700' : remaining <= 5 ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}`}>
                       {outOfStock ? 'Tugagan' : `${p.quantity} ${p.unit || 'dona'}`}
                     </span>
-                    <span className="text-primary font-bold whitespace-nowrap">{formatMoney(p.salePrice)}</span>
+                    <span className="text-primary font-bold whitespace-nowrap">{formatMoney(getEffectivePrice(p))}</span>
                   </button>
                 );
               })}
@@ -549,7 +744,103 @@ export default function Pos() {
           </Card>
         )}
 
-        <Card className="flex-1 flex flex-col overflow-hidden">
+        {/* Mobile Touch Product Grid */}
+        <div className="md:hidden flex-1 flex flex-col gap-2.5 pb-2">
+          {productsLoading ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <div key={i} className="h-28 rounded-xl bg-muted animate-pulse" />
+              ))}
+            </div>
+          ) : sortedProducts.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center text-muted-foreground text-sm">
+                <Package className="w-10 h-10 mx-auto mb-2 opacity-25" />
+                {search ? `"${search}" bo'yicha tovar topilmadi` : "Tovarlar mavjud emas"}
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5">
+              {sortedProducts.map(p => {
+                const outOfStock = (p.quantity ?? 0) <= 0;
+                const inCart = cart.find(c => c.id === p.id);
+                const cartQty = inCart?.cartQuantity ?? 0;
+                const remaining = Math.max(0, (p.quantity ?? 0) - cartQty);
+                const effectivePrice = getEffectivePrice(p);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={outOfStock}
+                    onClick={() => {
+                      if (outOfStock) return;
+                      addToCart(p);
+                    }}
+                    className={`relative text-left p-3 rounded-xl border bg-card transition-all active:scale-[0.98] flex flex-col justify-between min-h-[108px] ${
+                      outOfStock
+                        ? 'opacity-50 cursor-not-allowed'
+                        : inCart
+                          ? 'border-primary ring-1 ring-primary/30 shadow-sm'
+                          : 'hover:border-primary/40 shadow-xs'
+                    }`}
+                    data-testid={`pos-product-${p.id}`}
+                  >
+                    {inCart && (
+                      <span className="absolute -top-2 -right-1.5 min-w-6 h-6 px-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shadow">
+                        {isWeightUnit(p.unit) ? formatWeight(cartQty, p.unit!) : `×${cartQty}`}
+                      </span>
+                    )}
+                    <div className="space-y-1 pr-3">
+                      <div className="font-semibold text-sm leading-snug line-clamp-2">{p.name}</div>
+                      {p.barcode && (
+                        <div className="text-[11px] font-mono text-muted-foreground truncate">{p.barcode}</div>
+                      )}
+                    </div>
+                    <div className="pt-2 flex items-end justify-between gap-1">
+                      <span className="text-sm font-bold text-primary leading-none">
+                        {formatMoney(effectivePrice)}
+                      </span>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium whitespace-nowrap ${
+                        outOfStock
+                          ? 'bg-red-100 text-red-700'
+                          : remaining <= 5
+                            ? 'bg-yellow-100 text-yellow-700'
+                            : 'bg-green-100 text-green-700'
+                      }`}>
+                        {outOfStock ? 'Tugagan' : `${remaining} ${p.unit || 'dona'}`}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Sticky Mobile Bottom Checkout Bar */}
+          {cart.length > 0 && (
+            <div className="sticky bottom-0 z-10 -mx-3 mt-auto px-3 pt-2.5 pb-1 bg-background/95 backdrop-blur border-t shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+              <Button
+                type="button"
+                size="lg"
+                className="w-full h-12 justify-between px-4 text-base font-bold shadow"
+                onClick={() => setMobileTab('cart')}
+                data-testid="pos-mobile-go-checkout"
+              >
+                <span className="flex items-center gap-2">
+                  <ShoppingCart className="w-5 h-5" />
+                  <span>{cart.length} ta · {formatMoney(grandTotal)}</span>
+                </span>
+                <span className="flex items-center gap-1">
+                  To'lov
+                  <ArrowRight className="w-4 h-4" />
+                </span>
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Cart Table */}
+        <Card className="hidden md:flex flex-1 flex-col overflow-hidden">
           <div className="overflow-auto flex-1">
             <Table>
               <TableHeader className="sticky top-0 bg-background shadow-sm z-10">
@@ -590,6 +881,7 @@ export default function Pos() {
                           </Button>
                           {isWeightUnit(item.unit) ? (
                             <button
+                              type="button"
                               onClick={() => { setWeightInputProduct(item as unknown as Product); setWeightGrams(String(Math.round(item.cartQuantity * 1000))); }}
                               className="min-w-[64px] px-2 text-center font-bold border rounded h-7 text-sm bg-background hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
                             >
@@ -640,17 +932,93 @@ export default function Pos() {
         </Card>
       </div>
 
-      {/* RIGHT — Checkout */}
-      <div className="w-full md:w-[420px] flex flex-col gap-4">
+      {/* RIGHT (Desktop) / Cart & Checkout Tab (Mobile) */}
+      <div className={`${mobileTab === 'cart' ? 'flex' : 'hidden md:flex'} w-full md:w-[380px] lg:w-[420px] flex-col gap-3 md:gap-4 flex-shrink-0`}>
+        {/* Mobile Cart Items List */}
+        <div className="md:hidden space-y-2">
+          {cart.length === 0 ? (
+            <Card>
+              <CardContent className="py-10 text-center text-muted-foreground space-y-3">
+                <ShoppingCart className="w-10 h-10 mx-auto opacity-25" />
+                <p className="text-sm">Savat bo'sh</p>
+                <Button variant="outline" size="sm" onClick={() => setMobileTab('products')}>
+                  Tovar qo'shish
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            cart.map(item => (
+              <Card key={item.cartId} className="p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-sm leading-snug">{item.name}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {formatMoney(item.salePrice)} × {formatReceiptQty(item.cartQuantity, item.unit)}
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 text-red-500 hover:bg-red-50 flex-shrink-0"
+                    onClick={() => removeItem(item.cartId)}
+                    aria-label={`${item.name} ni o'chirish`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-9 w-9"
+                      onClick={() => updateQuantity(item.cartId, -1)}
+                      aria-label="Kamaytirish"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </Button>
+                    {isWeightUnit(item.unit) ? (
+                      <button
+                        type="button"
+                        onClick={() => { setWeightInputProduct(item as unknown as Product); setWeightGrams(String(Math.round(item.cartQuantity * 1000))); }}
+                        className="min-w-[72px] px-2.5 text-center font-bold border rounded-md h-9 text-sm bg-background"
+                      >
+                        {formatWeight(item.cartQuantity, item.unit!)}
+                      </button>
+                    ) : (
+                      <span className="min-w-10 text-center font-bold text-base tabular-nums">
+                        {item.cartQuantity}
+                      </span>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-9 w-9"
+                      onClick={() => updateQuantity(item.cartId, 1)}
+                      aria-label="Ko'paytirish"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <div className="font-bold text-base text-primary">
+                    {formatMoney(item.salePrice * item.cartQuantity)}
+                  </div>
+                </div>
+              </Card>
+            ))
+          )}
+        </div>
+
+        {/* Checkout Card */}
         <Card className="flex-1 flex flex-col">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center justify-between">
+            <CardTitle className="flex items-center justify-between text-lg">
               To'lov
               {cart.length > 0 && <Badge variant="secondary">{cart.length} ta tovar</Badge>}
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex-1 space-y-5">
-            <div className="space-y-2 bg-muted/40 p-4 rounded-lg border">
+          <CardContent className="flex-1 space-y-4">
+            <div className="space-y-2 bg-muted/40 p-3.5 sm:p-4 rounded-lg border">
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Oraliq summa:</span><span>{formatMoney(totalAmount)}</span>
               </div>
@@ -659,19 +1027,19 @@ export default function Pos() {
                   <span>Chegirma:</span><span>- {formatMoney(totalDiscount)}</span>
                 </div>
               )}
-              <div className="pt-2 border-t flex justify-between items-center">
+              <div className="pt-2 border-t flex justify-between items-center gap-2">
                 <span className="text-base font-bold">Jami:</span>
-                <span className="text-3xl font-black text-primary">{formatMoney(grandTotal)}</span>
+                <span className="text-2xl sm:text-3xl font-black text-primary">{formatMoney(grandTotal)}</span>
               </div>
             </div>
 
             <Tabs value={paymentType} onValueChange={v => setPaymentType(v as CreateSaleBodyPaymentType)}>
-              <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="naqd" className="text-xs"><Banknote className="w-3.5 h-3.5 mr-1 hidden sm:inline" />Naqd</TabsTrigger>
-                <TabsTrigger value="karta" className="text-xs"><CreditCard className="w-3.5 h-3.5 mr-1 hidden sm:inline" />Karta</TabsTrigger>
-                <TabsTrigger value="click" className="text-xs">Click</TabsTrigger>
-                <TabsTrigger value="qarz" className="text-xs"><Users className="w-3.5 h-3.5 mr-1 hidden sm:inline" />Qarz</TabsTrigger>
-                <TabsTrigger value="aralash" className="text-xs"><Shuffle className="w-3.5 h-3.5 mr-1 hidden sm:inline" />Aralash</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto gap-1 p-1">
+                <TabsTrigger value="naqd" className="text-xs py-2"><Banknote className="w-3.5 h-3.5 mr-1 hidden sm:inline" />Naqd</TabsTrigger>
+                <TabsTrigger value="karta" className="text-xs py-2"><CreditCard className="w-3.5 h-3.5 mr-1 hidden sm:inline" />Karta</TabsTrigger>
+                <TabsTrigger value="click" className="text-xs py-2">Click</TabsTrigger>
+                <TabsTrigger value="qarz" className="text-xs py-2"><Users className="w-3.5 h-3.5 mr-1 hidden sm:inline" />Qarz</TabsTrigger>
+                <TabsTrigger value="aralash" className="text-xs py-2 col-span-2 sm:col-span-1"><Shuffle className="w-3.5 h-3.5 mr-1 hidden sm:inline" />Aralash</TabsTrigger>
               </TabsList>
 
               <div className="mt-4 min-h-[130px]">
@@ -690,9 +1058,9 @@ export default function Pos() {
                   )}
                   <div className="flex gap-2 flex-wrap">
                     {[50000, 100000, 200000, 500000].map(amt => (
-                      <Button key={amt} variant="outline" size="sm" onClick={() => setCashAmount(amt)}>{(amt / 1000).toFixed(0)}k</Button>
+                      <Button key={amt} variant="outline" size="sm" className="h-9" onClick={() => setCashAmount(amt)}>{(amt / 1000).toFixed(0)}k</Button>
                     ))}
-                    <Button variant="outline" size="sm" onClick={() => setCashAmount(grandTotal)}>Aniq</Button>
+                    <Button variant="outline" size="sm" className="h-9" onClick={() => setCashAmount(grandTotal)}>Aniq</Button>
                   </div>
                 </TabsContent>
 
@@ -717,7 +1085,7 @@ export default function Pos() {
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium">Mijozni tanlang *</label>
                     <Select value={customerId} onValueChange={setCustomerId}>
-                      <SelectTrigger><SelectValue placeholder="Mijoz tanlang..." /></SelectTrigger>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Mijoz tanlang..." /></SelectTrigger>
                       <SelectContent>
                         {customers?.map(c => (
                           <SelectItem key={c.id} value={String(c.id)}>{c.name}{c.phone ? ` — ${c.phone}` : ''}</SelectItem>
@@ -734,7 +1102,7 @@ export default function Pos() {
 
                 {/* ARALASH */}
                 <TabsContent value="aralash" className="space-y-3 mt-0">
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="space-y-1">
                       <label className="text-xs font-medium flex items-center gap-1"><Banknote className="w-3.5 h-3.5" />Naqd</label>
                       <MoneyInput value={mixCash} onChange={v => { setMixCash(v); }} placeholder="0" />
@@ -756,10 +1124,10 @@ export default function Pos() {
                     {mixRemaining !== 0 && <span className="font-bold">{formatMoney(Math.abs(mixRemaining))}</span>}
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" className="flex-1" onClick={() => { setMixCash(Math.round(grandTotal / 2)); setMixCard(grandTotal - Math.round(grandTotal / 2)); setMixClick(0); }}>
+                    <Button variant="outline" size="sm" className="flex-1 h-9" onClick={() => { setMixCash(Math.round(grandTotal / 2)); setMixCard(grandTotal - Math.round(grandTotal / 2)); setMixClick(0); }}>
                       Naqd/Karta 50/50
                     </Button>
-                    <Button variant="outline" size="sm" className="flex-1" onClick={() => { setMixCash(grandTotal); setMixCard(0); setMixClick(0); }}>
+                    <Button variant="outline" size="sm" className="flex-1 h-9" onClick={() => { setMixCash(grandTotal); setMixCard(0); setMixClick(0); }}>
                       Barchasini naqd
                     </Button>
                   </div>
@@ -768,18 +1136,26 @@ export default function Pos() {
             </Tabs>
           </CardContent>
 
-          <CardFooter className="p-4 border-t bg-muted/20">
+          <CardFooter className="p-3.5 sm:p-4 border-t bg-muted/20">
             <Button
               size="lg"
-              className="w-full h-14 text-lg font-bold shadow"
+              className="w-full h-14 text-base sm:text-lg font-bold shadow"
               disabled={cart.length === 0 || createSale.isPending}
               onClick={handleCheckout}
+              data-testid="pos-btn-checkout"
             >
               {createSale.isPending ? 'Kutilmoqda...' : `YAKUNLASH — ${formatMoney(grandTotal)}`}
             </Button>
           </CardFooter>
         </Card>
       </div>
+
+      {/* Camera Barcode Scanner Dialog */}
+      <CameraScannerDialog
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onDetected={(code) => { void lookupBarcode(code); }}
+      />
 
       {/* Weight Input Dialog */}
       <Dialog open={!!weightInputProduct} onOpenChange={(o) => !o && (setWeightInputProduct(null), setWeightGrams(''))}>
@@ -807,6 +1183,7 @@ export default function Pos() {
               {['1','2','3','4','5','6','7','8','9','000','0','⌫'].map(key => (
                 <button
                   key={key}
+                  type="button"
                   onClick={() => {
                     if (key === '⌫') {
                       setWeightGrams(prev => prev.slice(0, -1));
@@ -833,8 +1210,9 @@ export default function Pos() {
               {[100, 250, 500, 1000].map(g => (
                 <button
                   key={g}
+                  type="button"
                   onClick={() => setWeightGrams(String(g))}
-                  className="flex-1 py-1.5 text-xs font-semibold rounded-lg border hover:bg-primary hover:text-primary-foreground transition-colors"
+                  className="flex-1 py-2 text-xs font-semibold rounded-lg border hover:bg-primary hover:text-primary-foreground transition-colors"
                 >
                   {g < 1000 ? `${g}g` : '1kg'}
                 </button>
@@ -870,7 +1248,7 @@ export default function Pos() {
 
           <Separator className="mt-3" />
 
-          <div className="overflow-y-auto max-h-[60vh] px-1">
+          <div className="overflow-y-auto max-h-[60dvh] px-1">
             {receiptData && <ReceiptPrint data={receiptData} />}
           </div>
 
